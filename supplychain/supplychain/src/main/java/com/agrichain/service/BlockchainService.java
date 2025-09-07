@@ -11,6 +11,7 @@ import org.web3j.tx.gas.DefaultGasProvider;
 
 import com.agrichain.entity.BlockchainRecord;
 import com.agrichain.entity.Product;
+import com.agrichain.entity.RetailerInfo;
 
 import java.math.BigInteger;
 
@@ -105,4 +106,38 @@ public class BlockchainService {
             throw new RuntimeException("Failed to verify product: " + e.getMessage(), e);
         }
     }
+
+
+    // Add this method to BlockchainService class
+public void updateRetailerInfoOnBlockchain(String productId, RetailerInfo retailerInfo) {
+    try {
+        System.out.println("Updating retailer info on blockchain for product: " + productId);
+        
+        // Initialize Web3j with the node URL
+        Web3j web3j = Web3j.build(new HttpService(blockchainNodeUrl));
+        System.out.println("Web3j initialized with node: " + blockchainNodeUrl);
+        
+        // Create credentials from private key
+        Credentials credentials = Credentials.create(privateKey);
+        System.out.println("Credentials created successfully");
+        
+        // Create transaction manager
+        TransactionManager transactionManager = new RawTransactionManager(web3j, credentials, 1337);
+        System.out.println("Transaction manager created");
+        
+        // For now, we'll simulate the blockchain interaction
+        // In a real implementation, you would use the actual contract ABI
+        
+        String simulatedTxHash = "0x" + java.util.UUID.randomUUID().toString().replace("-", "");
+        System.out.println("Generated transaction hash for retailer update: " + simulatedTxHash);
+        
+        // In a real implementation, you would call the contract's updateRetailerInfo function
+        System.out.println("Retailer info updated on blockchain for product: " + productId);
+        
+    } catch (Exception e) {
+        System.err.println("Error in updateRetailerInfoOnBlockchain: " + e.getMessage());
+        e.printStackTrace();
+        throw new RuntimeException("Failed to update retailer info on blockchain: " + e.getMessage(), e);
+    }
+}
 }

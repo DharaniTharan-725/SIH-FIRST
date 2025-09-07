@@ -12,10 +12,20 @@ contract ProductRegistry {
         string qualityRating;       // Quality rating
         uint256 priceForFarmer;     // Price for farmer
         string description;         // Description
-        address farmer;             // Farmer’s wallet
+        address farmer;             // Farmer's wallet
         bool isAvailable;           // Availability
         uint256 createdAt;          // Timestamp when created
         uint256 updatedAt;          // Timestamp when updated
+    }
+    
+    struct RetailerInfo {
+        string retailerName;
+        string storageConditions;
+        uint256 retailPrice;
+        string retailerLocation;
+        string dateOfArrival;
+        address retailerAddress;
+        uint256 updatedAt;
     }
 
     struct Farmer {
@@ -27,6 +37,7 @@ contract ProductRegistry {
     }
 
     mapping(uint256 => Product) public products;
+    mapping(uint256 => RetailerInfo) public retailerInfo;
     mapping(address => Farmer) public farmers;
     mapping(address => uint256[]) public farmerProducts;
     mapping(string => uint256[]) public categoryProducts;
@@ -53,6 +64,16 @@ contract ProductRegistry {
         string qualityRating,
         bool isAvailable,
         uint256 updatedAt
+    );
+    
+    event RetailerInfoUpdated(
+        uint256 id,
+        string retailerName,
+        string storageConditions,
+        uint256 retailPrice,
+        string retailerLocation,
+        string dateOfArrival,
+        address retailerAddress
     );
 
     event FarmerRegistered(
@@ -146,6 +167,40 @@ contract ProductRegistry {
 
         nextProductId++;
     }
+    
+    function updateRetailerInfo(
+        uint256 _id,
+        string memory _retailerName,
+        string memory _storageConditions,
+        uint256 _retailPrice,
+        string memory _retailerLocation,
+        string memory _dateOfArrival
+    ) public productExists(_id) {
+        require(bytes(_retailerName).length > 0, "Retailer name is required");
+        require(_retailPrice > 0, "Retail price must be greater than 0");
+        require(bytes(_retailerLocation).length > 0, "Retailer location is required");
+        require(bytes(_dateOfArrival).length > 0, "Date of arrival is required");
+
+        retailerInfo[_id] = RetailerInfo({
+            retailerName: _retailerName,
+            storageConditions: _storageConditions,
+            retailPrice: _retailPrice,
+            retailerLocation: _retailerLocation,
+            dateOfArrival: _dateOfArrival,
+            retailerAddress: msg.sender,
+            updatedAt: block.timestamp
+        });
+
+        emit RetailerInfoUpdated(
+            _id,
+            _retailerName,
+            _storageConditions,
+            _retailPrice,
+            _retailerLocation,
+            _dateOfArrival,
+            msg.sender
+        );
+    }
 
     function updateProduct(
         uint256 _id,
@@ -167,6 +222,14 @@ contract ProductRegistry {
 
     function getProduct(uint256 _id) public view productExists(_id) returns (Product memory) {
         return products[_id];
+    }
+    
+    function getRetailerInfo(uint256 _id) public view productExists(_id) returns (RetailerInfo memory) {
+        return retailerInfo[_id];
+    }
+    
+    function getProductWithRetailerInfo(uint256 _id) public view productExists(_id) returns (Product memory, RetailerInfo memory) {
+        return (products[_id], retailerInfo[_id]);
     }
 
     function getAllProducts() public view returns (Product[] memory) {

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { ShoppingCart, Scan, CheckCircle, Calendar, MapPin, Star, DollarSign, LogOut, User, XCircle, QrCode } from "lucide-react";
+import { ShoppingCart, Scan, CheckCircle, Calendar, MapPin, Star, DollarSign, LogOut, User, XCircle, QrCode, Store, Truck, Warehouse } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 
@@ -20,11 +20,31 @@ interface Product {
   createdAt: string;
 }
 
+interface RetailerInfo {
+  retailerName: string;
+  storageConditions: string;
+  retailPrice: number;
+  retailerLocation: string;
+  dateOfArrival: string;
+  retailerAddress: string;
+  updatedAt: string;
+}
+
+interface VerificationResponse {
+  success: boolean;
+  verified: boolean;
+  product: Product;
+  retailerInfo?: RetailerInfo;
+  hasRetailerInfo?: boolean;
+  error?: string;
+}
+
 const CustomerDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   
   const [verifiedProduct, setVerifiedProduct] = useState<Product | null>(null);
+  const [retailerInfo, setRetailerInfo] = useState<RetailerInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [qrInput, setQrInput] = useState("");
@@ -35,12 +55,13 @@ const CustomerDashboard = () => {
     setLoading(true);
     setVerificationError(null);
     setShowScanner(false);
+    setRetailerInfo(null);
     
     try {
       console.log("Verifying product with code:", encryptedCode);
       
-      const response = await fetch(`http://localhost:8086/api/products/verify/${encodeURIComponent(encryptedCode)}`);
-      const data = await response.json();
+      const response = await fetch(`http://localhost:8086/api/retailer/product-details/${encodeURIComponent(encryptedCode)}`);
+      const data: VerificationResponse = await response.json();
       
       console.log("Verification response:", data);
       
@@ -50,9 +71,18 @@ const CustomerDashboard = () => {
           // Product found and verified
           if (data.product) {
             setVerifiedProduct(data.product);
+            
+            // Set retailer info if available
+            if (data.retailerInfo) {
+              setRetailerInfo(data.retailerInfo);
+            } else if (data.hasRetailerInfo) {
+              // If retailer info exists but wasn't included, fetch it separately
+              fetchRetailerInfo(data.product.productId);
+            }
+            
             toast({
               title: "Product Verified Successfully!",
-              description: `Authentic product with ID ${data.product.productId} verified on blockchain.`,
+              description: `Authentic product with ID ${data.product.productId} verified.`,
             });
           } else {
             throw new Error("Product data missing from response");
@@ -76,6 +106,20 @@ const CustomerDashboard = () => {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Function to fetch retailer info separately
+  const fetchRetailerInfo = async (productId: string) => {
+    try {
+      const response = await fetch(`http://localhost:8086/api/retailer/info/${productId}`);
+      const data = await response.json();
+      
+      if (data.success && data.retailerInfo) {
+        setRetailerInfo(data.retailerInfo);
+      }
+    } catch (error) {
+      console.error("Error fetching retailer info:", error);
     }
   };
 
@@ -266,90 +310,153 @@ const CustomerDashboard = () => {
 
             {/* Product Details */}
             {verifiedProduct && (
-              <Card className="bg-gradient-card border-border shadow-card">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    Verified Product Details
-                  </CardTitle>
-                  <CardDescription>
-                    Complete product information verified on blockchain
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Basic Product Info */}
-                  <div className="grid md:grid-cols-2 gap-4">
+              <>
+                <Card className="bg-gradient-card border-border shadow-card">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5 text-green-600" />
+                      Verified Product Details
+                    </CardTitle>
+                    <CardDescription>
+                      Complete product information from farmer
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {/* Basic Product Info */}
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div>
+                        <h3 className="font-semibold text-lg">{verifiedProduct.productName}</h3>
+                        <Badge variant="secondary" className="capitalize mt-1">
+                          {verifiedProduct.category}
+                        </Badge>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Product ID</p>
+                        <p className="font-mono text-sm">{verifiedProduct.productId}</p>
+                      </div>
+                    </div>
+
+                    {/* Farm Information */}
+                    <div className="bg-muted/30 p-4 rounded-lg">
+                      <div className="flex items-center gap-2 mb-3">
+                        <User className="h-5 w-5 text-green-600" />
+                        <h4 className="font-semibold">Farm Information</h4>
+                      </div>
+                      <div className="grid md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <Label className="text-muted-foreground">Date of Manufacture</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Calendar className="h-4 w-4" />
+                            <span>{formatDate(verifiedProduct.dateOfManufacture)}</span>
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-muted-foreground">Time</Label>
+                          <span>{verifiedProduct.time}</span>
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label className="text-muted-foreground">Place</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <MapPin className="h-4 w-4" />
+                            <span>{verifiedProduct.place}</span>
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-muted-foreground">Quality Rating</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Star className="h-4 w-4 text-yellow-500" />
+                            <Badge className={getQualityColor(verifiedProduct.qualityRating)}>
+                              {verifiedProduct.qualityRating}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Pricing Information */}
+                    <div className="bg-muted/30 p-4 rounded-lg">
+                      <div className="flex items-center gap-2 mb-3">
+                        <DollarSign className="h-5 w-5 text-green-600" />
+                        <h4 className="font-semibold">Pricing Information</h4>
+                      </div>
+                      <div className="text-sm">
+                        <Label className="text-muted-foreground">Price for Farmer</Label>
+                        <p className="text-2xl font-bold text-green-600 mt-1">
+                          ₹{verifiedProduct.priceForFarmer?.toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Product Description */}
                     <div>
-                      <h3 className="font-semibold text-lg">{verifiedProduct.productName}</h3>
-                      <Badge variant="secondary" className="capitalize mt-1">
-                        {verifiedProduct.category}
-                      </Badge>
+                      <Label className="text-muted-foreground">Product Description</Label>
+                      <p className="text-sm mt-1 p-3 bg-muted/20 rounded-md">{verifiedProduct.description}</p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm text-muted-foreground">Product ID</p>
-                      <p className="font-mono text-sm">{verifiedProduct.productId}</p>
-                    </div>
-                  </div>
+                  </CardContent>
+                </Card>
 
-                  {/* Farm Information */}
-                  <div className="bg-muted/30 p-4 rounded-lg">
-                    <div className="flex items-center gap-2 mb-3">
-                      <User className="h-5 w-5 text-green-600" />
-                      <h4 className="font-semibold">Farm Information</h4>
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <Label className="text-muted-foreground">Date of Manufacture</Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Calendar className="h-4 w-4" />
-                          <span>{formatDate(verifiedProduct.dateOfManufacture)}</span>
+                {/* Retailer Information */}
+                {retailerInfo && (
+                  <Card className="bg-gradient-card border-border shadow-card">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Store className="h-5 w-5 text-blue-600" />
+                        Retailer Information
+                      </CardTitle>
+                      <CardDescription>
+                        Product handling and pricing by retailer
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      {/* Retailer Basic Info */}
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-muted-foreground">Retailer Name</Label>
+                          <p className="font-semibold">{retailerInfo.retailerName}</p>
+                        </div>
+                        <div>
+                          <Label className="text-muted-foreground">Retail Price</Label>
+                          <p className="text-2xl font-bold text-blue-600">
+                            ₹{retailerInfo.retailPrice?.toFixed(2)}
+                          </p>
                         </div>
                       </div>
-                      <div>
-                        <Label className="text-muted-foreground">Time</Label>
-                        <span>{verifiedProduct.time}</span>
-                      </div>
-                      <div className="md:col-span-2">
-                        <Label className="text-muted-foreground">Place</Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <MapPin className="h-4 w-4" />
-                          <span>{verifiedProduct.place}</span>
+
+                      {/* Location & Date */}
+                      <div className="bg-blue-50 p-4 rounded-lg">
+                        <div className="grid md:grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <Label className="text-muted-foreground">Store Location</Label>
+                            <div className="flex items-center gap-2 mt-1">
+                              <MapPin className="h-4 w-4 text-blue-600" />
+                              <span>{retailerInfo.retailerLocation}</span>
+                            </div>
+                          </div>
+                          <div>
+                            <Label className="text-muted-foreground">Date of Arrival</Label>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Calendar className="h-4 w-4 text-blue-600" />
+                              <span>{formatDate(retailerInfo.dateOfArrival)}</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <Label className="text-muted-foreground">Quality Rating</Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <Badge className={getQualityColor(verifiedProduct.qualityRating)}>
-                            {verifiedProduct.qualityRating}
-                          </Badge>
+
+                      {/* Storage Conditions */}
+                      <div className="bg-blue-50 p-4 rounded-lg">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Warehouse className="h-5 w-5 text-blue-600" />
+                          <h4 className="font-semibold">Storage Conditions</h4>
                         </div>
+                        <p className="text-sm">{retailerInfo.storageConditions}</p>
                       </div>
-                    </div>
-                  </div>
+                    </CardContent>
+                  </Card>
+                )}
 
-                  {/* Pricing Information */}
-                  <div className="bg-muted/30 p-4 rounded-lg">
-                    <div className="flex items-center gap-2 mb-3">
-                      <DollarSign className="h-5 w-5 text-green-600" />
-                      <h4 className="font-semibold">Pricing Information</h4>
-                    </div>
-                    <div className="text-sm">
-                      <Label className="text-muted-foreground">Price for Farmer</Label>
-                      <p className="text-2xl font-bold text-green-600 mt-1">
-                        ₹{verifiedProduct.priceForFarmer?.toFixed(2)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Product Description */}
-                  <div>
-                    <Label className="text-muted-foreground">Product Description</Label>
-                    <p className="text-sm mt-1 p-3 bg-muted/20 rounded-md">{verifiedProduct.description}</p>
-                  </div>
-
-                  {/* Verification Status */}
-                  <div className="bg-green-100 p-4 rounded-lg border border-green-200">
+                {/* Verification Status */}
+                <Card className="bg-green-100 border-green-200">
+                  <CardContent className="pt-6">
                     <div className="flex items-center gap-2 mb-2">
                       <CheckCircle className="h-5 w-5 text-green-600" />
                       <span className="font-semibold text-green-800">✓ Blockchain Verified</span>
@@ -358,9 +465,14 @@ const CustomerDashboard = () => {
                       This product's information has been successfully verified on the blockchain. 
                       All details are authentic and tamper-proof.
                     </p>
-                  </div>
-                </CardContent>
-              </Card>
+                    {retailerInfo && (
+                      <p className="text-sm text-green-700 mt-2">
+                        Includes complete supply chain information from farm to retail.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              </>
             )}
           </div>
 

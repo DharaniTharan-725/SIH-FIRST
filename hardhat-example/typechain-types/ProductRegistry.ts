@@ -91,6 +91,34 @@ export declare namespace ProductRegistry {
     totalProducts: bigint;
     isRegistered: boolean;
   };
+
+  export type RetailerInfoStruct = {
+    retailerName: string;
+    storageConditions: string;
+    retailPrice: BigNumberish;
+    retailerLocation: string;
+    dateOfArrival: string;
+    retailerAddress: AddressLike;
+    updatedAt: BigNumberish;
+  };
+
+  export type RetailerInfoStructOutput = [
+    retailerName: string,
+    storageConditions: string,
+    retailPrice: bigint,
+    retailerLocation: string,
+    dateOfArrival: string,
+    retailerAddress: string,
+    updatedAt: bigint
+  ] & {
+    retailerName: string;
+    storageConditions: string;
+    retailPrice: bigint;
+    retailerLocation: string;
+    dateOfArrival: string;
+    retailerAddress: string;
+    updatedAt: bigint;
+  };
 }
 
 export interface ProductRegistryInterface extends Interface {
@@ -104,10 +132,12 @@ export interface ProductRegistryInterface extends Interface {
       | "getContractStats"
       | "getFarmerInfo"
       | "getProduct"
+      | "getProductWithRetailerInfo"
       | "getProductsByCategory"
       | "getProductsByFarmer"
       | "getProductsCountByCategory"
       | "getProductsCountByFarmer"
+      | "getRetailerInfo"
       | "getTotalProducts"
       | "isProductAvailable"
       | "nextProductId"
@@ -115,8 +145,10 @@ export interface ProductRegistryInterface extends Interface {
       | "products"
       | "registerFarmer"
       | "registerProduct"
+      | "retailerInfo"
       | "updateProduct"
       | "updateProductAvailability"
+      | "updateRetailerInfo"
   ): FunctionFragment;
 
   getEvent(
@@ -124,6 +156,7 @@ export interface ProductRegistryInterface extends Interface {
       | "FarmerRegistered"
       | "ProductRegistered"
       | "ProductUpdated"
+      | "RetailerInfoUpdated"
   ): EventFragment;
 
   encodeFunctionData(
@@ -159,6 +192,10 @@ export interface ProductRegistryInterface extends Interface {
     values: [BigNumberish]
   ): string;
   encodeFunctionData(
+    functionFragment: "getProductWithRetailerInfo",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
     functionFragment: "getProductsByCategory",
     values: [string]
   ): string;
@@ -173,6 +210,10 @@ export interface ProductRegistryInterface extends Interface {
   encodeFunctionData(
     functionFragment: "getProductsCountByFarmer",
     values: [AddressLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "getRetailerInfo",
+    values: [BigNumberish]
   ): string;
   encodeFunctionData(
     functionFragment: "getTotalProducts",
@@ -209,12 +250,20 @@ export interface ProductRegistryInterface extends Interface {
     ]
   ): string;
   encodeFunctionData(
+    functionFragment: "retailerInfo",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
     functionFragment: "updateProduct",
     values: [BigNumberish, BigNumberish, string, boolean]
   ): string;
   encodeFunctionData(
     functionFragment: "updateProductAvailability",
     values: [BigNumberish, boolean]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "updateRetailerInfo",
+    values: [BigNumberish, string, string, BigNumberish, string, string]
   ): string;
 
   decodeFunctionResult(
@@ -244,6 +293,10 @@ export interface ProductRegistryInterface extends Interface {
   ): Result;
   decodeFunctionResult(functionFragment: "getProduct", data: BytesLike): Result;
   decodeFunctionResult(
+    functionFragment: "getProductWithRetailerInfo",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
     functionFragment: "getProductsByCategory",
     data: BytesLike
   ): Result;
@@ -257,6 +310,10 @@ export interface ProductRegistryInterface extends Interface {
   ): Result;
   decodeFunctionResult(
     functionFragment: "getProductsCountByFarmer",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "getRetailerInfo",
     data: BytesLike
   ): Result;
   decodeFunctionResult(
@@ -282,11 +339,19 @@ export interface ProductRegistryInterface extends Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(
+    functionFragment: "retailerInfo",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
     functionFragment: "updateProduct",
     data: BytesLike
   ): Result;
   decodeFunctionResult(
     functionFragment: "updateProductAvailability",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "updateRetailerInfo",
     data: BytesLike
   ): Result;
 }
@@ -377,6 +442,40 @@ export namespace ProductUpdatedEvent {
     qualityRating: string;
     isAvailable: boolean;
     updatedAt: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace RetailerInfoUpdatedEvent {
+  export type InputTuple = [
+    id: BigNumberish,
+    retailerName: string,
+    storageConditions: string,
+    retailPrice: BigNumberish,
+    retailerLocation: string,
+    dateOfArrival: string,
+    retailerAddress: AddressLike
+  ];
+  export type OutputTuple = [
+    id: bigint,
+    retailerName: string,
+    storageConditions: string,
+    retailPrice: bigint,
+    retailerLocation: string,
+    dateOfArrival: string,
+    retailerAddress: string
+  ];
+  export interface OutputObject {
+    id: bigint;
+    retailerName: string;
+    storageConditions: string;
+    retailPrice: bigint;
+    retailerLocation: string;
+    dateOfArrival: string;
+    retailerAddress: string;
   }
   export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
   export type Filter = TypedDeferredTopicFilter<Event>;
@@ -489,6 +588,17 @@ export interface ProductRegistry extends BaseContract {
     "view"
   >;
 
+  getProductWithRetailerInfo: TypedContractMethod<
+    [_id: BigNumberish],
+    [
+      [
+        ProductRegistry.ProductStructOutput,
+        ProductRegistry.RetailerInfoStructOutput
+      ]
+    ],
+    "view"
+  >;
+
   getProductsByCategory: TypedContractMethod<
     [_category: string],
     [ProductRegistry.ProductStructOutput[]],
@@ -510,6 +620,12 @@ export interface ProductRegistry extends BaseContract {
   getProductsCountByFarmer: TypedContractMethod<
     [_farmer: AddressLike],
     [bigint],
+    "view"
+  >;
+
+  getRetailerInfo: TypedContractMethod<
+    [_id: BigNumberish],
+    [ProductRegistry.RetailerInfoStructOutput],
     "view"
   >;
 
@@ -582,6 +698,22 @@ export interface ProductRegistry extends BaseContract {
     "nonpayable"
   >;
 
+  retailerInfo: TypedContractMethod<
+    [arg0: BigNumberish],
+    [
+      [string, string, bigint, string, string, string, bigint] & {
+        retailerName: string;
+        storageConditions: string;
+        retailPrice: bigint;
+        retailerLocation: string;
+        dateOfArrival: string;
+        retailerAddress: string;
+        updatedAt: bigint;
+      }
+    ],
+    "view"
+  >;
+
   updateProduct: TypedContractMethod<
     [
       _id: BigNumberish,
@@ -595,6 +727,19 @@ export interface ProductRegistry extends BaseContract {
 
   updateProductAvailability: TypedContractMethod<
     [_id: BigNumberish, _isAvailable: boolean],
+    [void],
+    "nonpayable"
+  >;
+
+  updateRetailerInfo: TypedContractMethod<
+    [
+      _id: BigNumberish,
+      _retailerName: string,
+      _storageConditions: string,
+      _retailPrice: BigNumberish,
+      _retailerLocation: string,
+      _dateOfArrival: string
+    ],
     [void],
     "nonpayable"
   >;
@@ -662,6 +807,18 @@ export interface ProductRegistry extends BaseContract {
     "view"
   >;
   getFunction(
+    nameOrSignature: "getProductWithRetailerInfo"
+  ): TypedContractMethod<
+    [_id: BigNumberish],
+    [
+      [
+        ProductRegistry.ProductStructOutput,
+        ProductRegistry.RetailerInfoStructOutput
+      ]
+    ],
+    "view"
+  >;
+  getFunction(
     nameOrSignature: "getProductsByCategory"
   ): TypedContractMethod<
     [_category: string],
@@ -681,6 +838,13 @@ export interface ProductRegistry extends BaseContract {
   getFunction(
     nameOrSignature: "getProductsCountByFarmer"
   ): TypedContractMethod<[_farmer: AddressLike], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "getRetailerInfo"
+  ): TypedContractMethod<
+    [_id: BigNumberish],
+    [ProductRegistry.RetailerInfoStructOutput],
+    "view"
+  >;
   getFunction(
     nameOrSignature: "getTotalProducts"
   ): TypedContractMethod<[], [bigint], "view">;
@@ -754,6 +918,23 @@ export interface ProductRegistry extends BaseContract {
     "nonpayable"
   >;
   getFunction(
+    nameOrSignature: "retailerInfo"
+  ): TypedContractMethod<
+    [arg0: BigNumberish],
+    [
+      [string, string, bigint, string, string, string, bigint] & {
+        retailerName: string;
+        storageConditions: string;
+        retailPrice: bigint;
+        retailerLocation: string;
+        dateOfArrival: string;
+        retailerAddress: string;
+        updatedAt: bigint;
+      }
+    ],
+    "view"
+  >;
+  getFunction(
     nameOrSignature: "updateProduct"
   ): TypedContractMethod<
     [
@@ -769,6 +950,20 @@ export interface ProductRegistry extends BaseContract {
     nameOrSignature: "updateProductAvailability"
   ): TypedContractMethod<
     [_id: BigNumberish, _isAvailable: boolean],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "updateRetailerInfo"
+  ): TypedContractMethod<
+    [
+      _id: BigNumberish,
+      _retailerName: string,
+      _storageConditions: string,
+      _retailPrice: BigNumberish,
+      _retailerLocation: string,
+      _dateOfArrival: string
+    ],
     [void],
     "nonpayable"
   >;
@@ -793,6 +988,13 @@ export interface ProductRegistry extends BaseContract {
     ProductUpdatedEvent.InputTuple,
     ProductUpdatedEvent.OutputTuple,
     ProductUpdatedEvent.OutputObject
+  >;
+  getEvent(
+    key: "RetailerInfoUpdated"
+  ): TypedContractEvent<
+    RetailerInfoUpdatedEvent.InputTuple,
+    RetailerInfoUpdatedEvent.OutputTuple,
+    RetailerInfoUpdatedEvent.OutputObject
   >;
 
   filters: {
@@ -827,6 +1029,17 @@ export interface ProductRegistry extends BaseContract {
       ProductUpdatedEvent.InputTuple,
       ProductUpdatedEvent.OutputTuple,
       ProductUpdatedEvent.OutputObject
+    >;
+
+    "RetailerInfoUpdated(uint256,string,string,uint256,string,string,address)": TypedContractEvent<
+      RetailerInfoUpdatedEvent.InputTuple,
+      RetailerInfoUpdatedEvent.OutputTuple,
+      RetailerInfoUpdatedEvent.OutputObject
+    >;
+    RetailerInfoUpdated: TypedContractEvent<
+      RetailerInfoUpdatedEvent.InputTuple,
+      RetailerInfoUpdatedEvent.OutputTuple,
+      RetailerInfoUpdatedEvent.OutputObject
     >;
   };
 }
